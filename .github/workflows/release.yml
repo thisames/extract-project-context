@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 jobs:
-  build-macos:
-    name: 🍎 Build macOS
+  build-macos-apple-silicon:
+    name: 🍎 Build macOS (Apple Silicon)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,13 +35,47 @@ jobs:
       - name: Zip .app
         run: |
           cd dist
-          zip -r "Extrator-de-Contexto-macOS.zip" "Extrator de Contexto.app"
+          zip -r "Extrator-de-Contexto-macOS-AppleSilicon.zip" "Extrator de Contexto.app"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: macos-build
-          path: dist/Extrator-de-Contexto-macOS.zip
+          name: macos-apple-silicon-build
+          path: dist/Extrator-de-Contexto-macOS-AppleSilicon.zip
+
+  build-macos-intel:
+    name: 🍎 Build macOS (Intel)
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+
+      - name: Build .app
+        run: |
+          pyinstaller \
+            --onedir \
+            --windowed \
+            --name "Extrator de Contexto" \
+            -y \
+            main.py
+
+      - name: Zip .app
+        run: |
+          cd dist
+          zip -r "Extrator-de-Contexto-macOS-Intel.zip" "Extrator de Contexto.app"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-intel-build
+          path: dist/Extrator-de-Contexto-macOS-Intel.zip
 
   build-windows:
     name: 🪟 Build Windows
@@ -73,15 +107,21 @@ jobs:
 
   release:
     name: 📦 Create Release
-    needs: [build-macos, build-windows]
+    needs: [build-macos-apple-silicon, build-macos-intel, build-windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download macOS build
+      - name: Download macOS Apple Silicon build
         uses: actions/download-artifact@v4
         with:
-          name: macos-build
+          name: macos-apple-silicon-build
+          path: ./artifacts
+
+      - name: Download macOS Intel build
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-intel-build
           path: ./artifacts
 
       - name: Download Windows build
@@ -101,7 +141,8 @@ jobs:
 
             | Plataforma | Arquivo |
             |---|---|
-            | 🍎 **macOS** | `Extrator-de-Contexto-macOS.zip` |
+            | 🍎 **macOS (Apple Silicon)** — M1, M2, M3, M4 | `Extrator-de-Contexto-macOS-AppleSilicon.zip` |
+            | 🍎 **macOS (Intel)** | `Extrator-de-Contexto-macOS-Intel.zip` |
             | 🪟 **Windows** | `Extrator-de-Contexto-Windows.zip` |
 
             ### Como usar
@@ -115,7 +156,8 @@ jobs:
 
             **Não precisa instalar Python!** Tudo já está empacotado.
           files: |
-            ./artifacts/Extrator-de-Contexto-macOS.zip
+            ./artifacts/Extrator-de-Contexto-macOS-AppleSilicon.zip
+            ./artifacts/Extrator-de-Contexto-macOS-Intel.zip
             ./artifacts/Extrator-de-Contexto-Windows.zip
           draft: false
           prerelease: false
